@@ -1,0 +1,15 @@
+[project]
+name = "eurosat-bands"
+version = "0.1.0"
+description = "Small student project on Sentinel-2 satellite images"
+readme = "README.md"
+authors = [
+    { name = "Hissein", email = "hisseindoudou10@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "ipykernel>=7.4.0",
+    "matplotlib>=3.11.2",
+    "numpy>=2.5.5",
+    "rasterio>=1.5.2",
+]
