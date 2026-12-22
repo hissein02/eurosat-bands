@@ -14,3 +14,6 @@ data/
 
 # Guidelines files
 eurosat-project-guideline.md
+
+# Saved models
+checkpoints/
