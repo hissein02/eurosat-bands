@@ -36,6 +36,12 @@ They come from [EuroSAT](https://zenodo.org/records/7711810), a public dataset.
 | Size | 64 x 64 pixels, about 640 m x 640 m on the ground |
 | Format | GeoTIFF files with 13 bands |
 
+One picture of each type, as a normal photo:
+
+![One example of each of the 10 types of land](images/examples_rgb.png)
+
+*From the EuroSAT dataset (Copernicus Sentinel-2 data). Some look dark or bluish because of the haze in the air.*
+
 ## What I did
 
 I showed a small model (ResNet-18) pictures with their type of land, so it learns to guess the type of new ones. It learned from 70% of the pictures, and I scored it on 15% it had never seen. The other 15% were used to check progress while training.
