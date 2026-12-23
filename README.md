@@ -90,26 +90,9 @@ These are macro-F1 scores, averaged over three models. The 13-band model copes b
 
 ## Comparison with the authors
 
-The people who made the dataset [also tested different bands](https://arxiv.org/abs/1709.00029). Their setup was not the same as mine.
+The people who made the dataset [also tested different bands](https://arxiv.org/abs/1709.00029). With the normal photo they got 98.57% of pictures right, against my 93.2%. They used a bigger model that had already learned from everyday photos, and more pictures to learn from. Trained from zero, their bigger model got 95.32%.
 
-| | What they did | What I did |
-|---|---|---|
-| Model | ResNet-50, a bigger model | ResNet-18, a smaller model |
-| Starting point | already trained on everyday photos | trained from zero |
-| Pictures used to learn | 80% | 70% |
-| Near-infrared test | three bands, with near-infrared taking the place of one colour | all three colours, plus near-infrared |
-
-Their scores:
-
-| What their model saw | Pictures guessed right |
-|---|---|
-| Normal photo | 98.57% |
-| With near-infrared | 98.30% |
-| With short-wave infrared | 97.05% |
-
-Their scores are higher than mine. A model that has already learned from everyday photos starts with an advantage. When they trained ResNet-50 from zero on 70% of the pictures, it got 95.32% with the normal photo, closer to my 93.2%.
-
-For them, near-infrared did not help, while for me it did. This may be because they replaced a colour and I added a band, or because their model was already used to colour photos. I haven't tested which.
+For them, near-infrared did not help. Their test was different: near-infrared took the place of one colour, while I added it to all three.
 
 ## Limits
 
@@ -119,9 +102,22 @@ For them, near-infrared did not help, while for me it did. This may be because t
 
 ## Conclusion
 
-The normal photo already does well, and the extra bands make it better, mostly thanks to near-infrared. A model expects all the bands it learned with, however many there are. For a satellite with fewer bands, I would train a new model on those bands. The photo plus near-infrared is a good choice, since it needs only four common bands and scored almost as well as all 13.
+The main thing I learned: it's mostly better to train a model on the bands you will actually have than to train it on everything and hide what is missing.
 
-These results come from one small model trained from zero, so another setup could give different ones.
+I checked this by giving the 13-band model only some of its bands, and comparing it with a model trained on just those:
+
+| Bands available | 13-band model, rest hidden | Model trained on these bands |
+|---|---|---|
+| Normal photo | 0.238 | 0.931 |
+| Normal photo and near-infrared | 0.292 | 0.960 |
+
+That doesn't mean fewer bands is better:
+
+- When all 13 bands are there, using them gives the best score (0.967).
+- The photo plus near-infrared comes close (0.960) and needs only four bands, so it is a good choice when you don't know which satellite you will use.
+- No model coped well with losing a band it had learned with.
+
+These results come from one small model trained from zero on one satellite. I didn't try another satellite, or training with bands randomly hidden so the model learns to cope, which could change the picture.
 
 ## How to run it
 

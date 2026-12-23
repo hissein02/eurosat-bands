@@ -1,0 +1,3 @@
+bands available,"13-band model, rest hidden",model trained on these bands
+RGB,0.23786813897466064,0.9307188496922404
+RGB + NIR,0.29213220921973865,0.9600695497330959
