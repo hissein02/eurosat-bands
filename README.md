@@ -12,7 +12,7 @@ Do these extra bands help a computer recognise the type of land in a picture? An
 
 - Yes, they help. The model gets 93.2% of pictures right with the normal photo, and 96.7% with all 13 bands.
 - Near-infrared, a light just beyond red, gives most of that gain.
-- A model trained with all 13 bands does much worse if some are missing.
+- Every model does much worse if a band it learned with is missing.
 
 ## Why other light can help
 
@@ -76,6 +76,18 @@ I took the models trained with all 13 bands and hid some bands in the test pictu
 - The model relies most on B12, a short-wave infrared band. Red and blue come next.
 - Relying on a band is not the same as needing it. The model trained with only the photo and near-infrared never saw B12 and still scored 0.960.
 
+I also hid one band at a time from the models with fewer bands, to see if they cope better. They don't:
+
+| Hidden band | Normal photo | With near-infrared | All 13 bands |
+|---|---|---|---|
+| Nothing | 0.931 | 0.960 | 0.967 |
+| Red | 0.453 | 0.558 | 0.714 |
+| Green | 0.466 | 0.646 | 0.793 |
+| Blue | 0.503 | 0.588 | 0.731 |
+| Near-infrared | not used | 0.488 | 0.824 |
+
+These are macro-F1 scores, averaged over three models. The 13-band model copes better, probably because it has more information left when one band is gone.
+
 ## Comparison with the authors
 
 The people who made the dataset [also tested different bands](https://arxiv.org/abs/1709.00029). Their setup was not the same as mine.
@@ -107,7 +119,7 @@ For them, near-infrared did not help, while for me it did. This may be because t
 
 ## Conclusion
 
-The normal photo already does well, and the extra bands make it better, mostly thanks to near-infrared. A model that learned with all the bands expects to get all of them. For a satellite with fewer bands, I would train a new model on those bands.
+The normal photo already does well, and the extra bands make it better, mostly thanks to near-infrared. A model expects all the bands it learned with, however many there are. For a satellite with fewer bands, I would train a new model on those bands. The photo plus near-infrared is a good choice, since it needs only four common bands and scored almost as well as all 13.
 
 These results come from one small model trained from zero, so another setup could give different ones.
 
