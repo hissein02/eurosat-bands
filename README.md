@@ -2,122 +2,126 @@
 
 An experimental study of how spectral band selection affects land cover classification and model robustness using Sentinel-2 multispectral imagery and ResNet-18.
 
-## The question
+## Research questions
 
-A normal photo has three colours: red, green and blue. The Sentinel-2 satellite records 13 layers, called bands, including kinds of light we can't see, such as infrared.
+An RGB image has three channels: red, green and blue. Sentinel-2 records 13 spectral bands, including near-infrared and short-wave infrared, which the human eye can't see.
 
-Do these extra bands help a computer recognise the type of land in a picture? And what happens if some of them are missing?
+1. Do the additional spectral bands improve land cover classification compared with RGB imagery?
+2. How does a model behave when some of its input bands are missing?
 
-## Short answer
+## Key findings
 
-- Yes, they help. The model gets 93.2% of pictures right with the normal photo, and 96.7% with all 13 bands.
-- Near-infrared, a light just beyond red, gives most of that gain.
-- Every model does much worse if a band it learned with is missing.
+- The additional bands help. Classification accuracy goes from 93.2% with RGB imagery to 96.7% with all 13 bands.
+- Near-infrared accounts for most of that gain.
+- Every model degrades sharply when a band it was trained with is missing.
+- It is mostly better to train on the bands that will be available than to train on all 13 and mask the missing ones.
 
-## Why other light can help
+## Why other bands can help
 
-A satellite measures the sunlight that bounces back from the ground. Water, fields, forests and roofs don't bounce back each kind of light in the same way. So two places that look alike in a photo can look different in infrared.
+Surfaces such as water, vegetation and roofs reflect each wavelength differently. Two areas that look alike in RGB can therefore look different in infrared.
 
 ![A healthy and an unhealthy tree reflecting light](images/nasa_ndvi.jpg)
 
-*The healthy tree sends back more near-infrared and less visible light than the unhealthy one. Illustration by Robert Simmon, [NASA Earth Observatory](https://science.nasa.gov/earth/earth-observatory/measuring-vegetation-ndvi-evi).*
+*Healthy vegetation reflects more near-infrared and less visible light than unhealthy vegetation. Illustration by Robert Simmon, [NASA Earth Observatory](https://science.nasa.gov/earth/earth-observatory/measuring-vegetation-ndvi-evi).*
 
-## The pictures
+## Dataset
 
-They come from [EuroSAT](https://zenodo.org/records/7711810), a public dataset.
+[EuroSAT](https://zenodo.org/records/7711810), a public land cover classification dataset.
 
 | | |
 |---|---|
-| Number of pictures | 27,000 |
-| Types of land | 10, such as forest, river, highway or residential |
+| Images | 27,000 |
+| Classes | 10, such as forest, river, highway or residential |
 | Satellite | Sentinel-2A |
-| Where | around cities in 34 European countries |
-| When | all through the year, between 2015 and 2017 (no exact dates are given) |
-| Size | 64 x 64 pixels, about 640 m x 640 m on the ground |
+| Coverage | around cities in 34 European countries |
+| Period | all through the year, between 2015 and 2017 (no exact dates are given) |
+| Image size | 64 x 64 pixels, about 640 m x 640 m on the ground |
 | Format | GeoTIFF files with 13 bands |
 
-One picture of each type, as a normal photo:
+One RGB example per class:
 
 ![One example of each of the 10 types of land](images/examples_rgb.png)
 
-*From the EuroSAT dataset (Copernicus Sentinel-2 data). Some look dark or bluish because of the haze in the air.*
+*From the EuroSAT dataset (Copernicus Sentinel-2 data). Some look dark or bluish because of atmospheric haze.*
 
-## What I did
+## Method
 
-I showed a small model (ResNet-18) pictures with their type of land, so it learns to guess the type of new ones. It learned from 70% of the pictures, and I scored it on 15% it had never seen. The other 15% were used to check progress while training.
-
-I trained it with three different inputs, three times each, and averaged the scores.
+- Model: ResNet-18, trained from scratch for 20 epochs with the Adam optimiser and random flips.
+- Split: 70% training, 15% validation and 15% test, stratified by class and shared by all experiments.
+- Preprocessing: each band is normalised using the mean and standard deviation of the training set.
+- Input configurations: RGB, RGB + near-infrared, and all 13 bands.
+- Each configuration is trained with 3 random seeds. The weights with the best validation macro-F1 are kept, and test scores are averaged over the 3 runs.
 
 ## Results
 
-| What the model sees | Pictures guessed right | Macro-F1 |
+| Input configuration | Classification accuracy | Macro-F1 |
 |---|---|---|
-| Normal photo | 93.2% | 0.931 |
-| Normal photo and near-infrared | 96.1% | 0.960 |
+| RGB | 93.2% | 0.931 |
+| RGB + near-infrared | 96.1% | 0.960 |
 | All 13 bands | 96.7% | 0.967 |
 
-Macro-F1 is a score from 0 to 1 that gives each type of land the same weight. Higher is better.
+Macro-F1 is the unweighted average of the F1 score of each class, from 0 to 1.
 
 ![Macro-F1 for each set of bands](results/bands_macro_f1.png)
 
-Every type of land did better with more bands. Rivers gained the most from near-infrared. Orchards and vineyards gained the most from all 13 bands.
+Every class improves on average with more bands. River gains the most from near-infrared, and permanent crops (orchards, vineyards) gain the most from all 13 bands.
 
 ![Change in F1 for each land type](results/bands_per_class.png)
 
-## When bands are missing
+## Spectral band ablation study
 
-I took the models trained with all 13 bands and hid some bands in the test pictures, without training again. This imitates using the model with a satellite that doesn't record them.
+The trained models are evaluated again with some bands masked in the test images, without retraining. A masked band is replaced by its training set mean. This imitates a sensor that doesn't provide that band.
+
+### 13-band models
 
 ![Macro-F1 when one group of bands is hidden](results/missing_macro_f1.png)
 
 ![Macro-F1 when one band is hidden](results/missing_single_band.png)
 
-- Hiding any group of bands lowers the score a lot.
-- The model relies most on B12, a short-wave infrared band. Red and blue come next.
-- Relying on a band is not the same as needing it. The model trained with only the photo and near-infrared never saw B12 and still scored 0.960.
+- Masking any group of bands lowers macro-F1 by at least 0.12.
+- B12 (short-wave infrared) is the band the models rely on most, followed by red and blue.
+- Relying on a band is not the same as needing it. The RGB + near-infrared model never saw B12 and still reaches 0.960.
 
-I also hid one band at a time from the models with fewer bands, to see if they cope better. They don't:
+### Models with fewer bands
 
-| Hidden band | Normal photo | With near-infrared | All 13 bands |
+| Masked band | RGB | RGB + near-infrared | All 13 bands |
 |---|---|---|---|
-| Nothing | 0.931 | 0.960 | 0.967 |
+| None | 0.931 | 0.960 | 0.967 |
 | Red | 0.453 | 0.558 | 0.714 |
 | Green | 0.466 | 0.646 | 0.793 |
 | Blue | 0.503 | 0.588 | 0.731 |
 | Near-infrared | not used | 0.488 | 0.824 |
 
-These are macro-F1 scores, averaged over three models. The 13-band model copes better, probably because it has more information left when one band is gone.
+Macro-F1, averaged over 3 runs. Models with fewer input bands are not more robust: the 13-band model degrades less, probably because more information remains when one band is masked.
 
-## Comparison with the authors
+### Masking compared with training on the available bands
 
-The people who made the dataset [also tested different bands](https://arxiv.org/abs/1709.00029). With the normal photo they got 98.57% of pictures right, against my 93.2%. They used a bigger model that had already learned from everyday photos, and more pictures to learn from. Trained from zero, their bigger model got 95.32%.
+| Bands available | 13-band model, others masked | Model trained on these bands |
+|---|---|---|
+| RGB | 0.238 | 0.931 |
+| RGB + near-infrared | 0.292 | 0.960 |
 
-For them, near-infrared did not help. Their test was different: near-infrared took the place of one colour, while I added it to all three.
+## Comparison with the EuroSAT authors
 
-## Limits
+The authors [also compared band combinations](https://arxiv.org/abs/1709.00029). With RGB imagery they report 98.57% classification accuracy, against my 93.2%. They used ResNet-50 pre-trained on everyday photos, and 80% of the images for training. Trained from scratch, their ResNet-50 reaches 95.32%.
 
-- The pictures are split at random, so neighbouring places can end up in both learning and testing. The scores would probably be lower on a completely new area.
-- I only trained each version three times, with one model.
-- Hiding a band is artificial: the model never saw a hidden band while learning.
+In their results near-infrared did not help. Their setup differs: near-infrared replaced one of the RGB channels, while I added it as a fourth.
+
+## Limitations
+
+- The split is random, so neighbouring areas can appear in both training and test sets. Scores would probably be lower on a new region.
+- Only 3 runs per configuration, with a single architecture.
+- Masking is artificial: the models never saw a masked band during training.
 
 ## Conclusion
 
-The main thing I learned: it's mostly better to train a model on the bands you will actually have than to train it on everything and hide what is missing.
+It is mostly better to train a model on the bands that will actually be available than to train on all of them and mask what is missing. This doesn't mean fewer bands is better:
 
-I checked this by giving the 13-band model only some of its bands, and comparing it with a model trained on just those:
+- When all 13 bands are available, using them gives the best score (0.967).
+- On Sentinel-2, RGB + near-infrared comes close (0.960) with only four bands. These four are common on other satellites, but I only tested one sensor. Others can differ in spectral response, spatial resolution and calibration, so this would need testing on their data.
+- No model coped well with losing a band it was trained with.
 
-| Bands available | 13-band model, rest hidden | Model trained on these bands |
-|---|---|---|
-| Normal photo | 0.238 | 0.931 |
-| Normal photo and near-infrared | 0.292 | 0.960 |
-
-That doesn't mean fewer bands is better:
-
-- When all 13 bands are there, using them gives the best score (0.967).
-- The photo plus near-infrared comes close (0.960) and needs only four bands, so it is a good choice when you don't know which satellite you will use.
-- No model coped well with losing a band it had learned with.
-
-These results come from one small model trained from zero on one satellite. I didn't try another satellite, or training with bands randomly hidden so the model learns to cope, which could change the picture.
+These results come from one small model trained from scratch on data from one satellite. I didn't test another sensor, or training with bands randomly masked so the model learns to cope, which could change the picture.
 
 ## How to run it
 
@@ -130,10 +134,10 @@ You need [uv](https://docs.astral.sh/uv/).
 
 | Notebook | What it does |
 |---|---|
-| `01_explore.ipynb` | a first look at the pictures |
-| `02_baseline.ipynb` | the model with the normal photo only, and the split of the pictures |
-| `03_bands.ipynb` | the comparison of the three inputs |
-| `04_missing_bands.ipynb` | what happens when bands are hidden |
+| `01_explore.ipynb` | first look at the images |
+| `02_baseline.ipynb` | RGB baseline and the train/validation/test split |
+| `03_bands.ipynb` | comparison of the three input configurations |
+| `04_missing_bands.ipynb` | spectral band ablation study |
 
 Training all the models takes under an hour on an Apple Silicon Mac. Trained models are saved in `checkpoints/`, so they are not trained again the next time.
 
