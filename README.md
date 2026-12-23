@@ -1,6 +1,6 @@
 # eurosat-bands
 
-A small student project to learn how to work with satellite images.
+An experimental study of how spectral band selection affects land cover classification and model robustness using Sentinel-2 multispectral imagery and ResNet-18.
 
 ## The question
 
